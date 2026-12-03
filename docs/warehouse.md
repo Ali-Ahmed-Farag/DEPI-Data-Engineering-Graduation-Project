@@ -144,9 +144,9 @@ R4 also reports a successful restore into a temporary database. The restored `st
 
 The receiver-side size and hash check is complete. The shared archive remains outside Git; only its location and verification evidence are recorded here.
 
-### Shared-folder access control — verification pending
+### Shared-folder access control — confirmed
 
-The receiver-side download and SHA-256 match prove file integrity; they do **not** prove that the Google Drive folder is restricted to the project team. The repository currently contains no verified Drive sharing-settings evidence. Before treating access restriction as confirmed, the folder owner must check that **General access = Restricted** and that only current project-team members are listed as having access. Record the verification date and verifier here; do not publish private email addresses or change the folder to “Anyone with the link.”
+On 2026-12-04, the project owner confirmed that the shared Google Drive folder is configured with **General access = Restricted** and access is limited to current project-team members. The folder is not shared as “Anyone with the link.” No individual email addresses or private permission details are reproduced in this repository. This access-control confirmation is separate from the receiver-side SHA-256 check, which verifies file integrity.
 
 ### Reproducibility and safe handling
 
