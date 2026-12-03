@@ -83,7 +83,7 @@ Other candidates we did not choose: CAPMAS monthly bulletin (PDF, harder to pars
 ## Responsible Scraping
 
 - robots.txt (checked 2026-10-22 and **re-checked 2026-12-03**, HTTP 200): `User-agent: *` with an empty `Disallow:`, so nothing is disallowed. An open robots.txt grants no permission - politeness rules below are ours.
-- Terms and Conditions (https://www.metro-markets.com/terms-and-conditions, checked 2026-10-22 and re-checked 2026-12-03, HTTP 200): no clause about robots, crawling, scraping or automated access was found. R1's full review (2026-12-03, Issue #64) reached the same conclusion for both https://www.metro-markets.com and https://egypt.metro-markets.com, and notes a contact address (contact@metro-markets.com) exists for permission requests. The terms themselves do not grant permission; the team has since obtained separate written permission from Metro Markets. Scraping remains subject to the scope and conditions in that written approval.
+- Terms and Conditions (https://www.metro-markets.com/terms-and-conditions, checked 2026-10-22 and re-checked 2026-12-03, HTTP 200): no clause about robots, crawling, scraping or automated access was found. R1's full review (2026-12-03, Issue #64) reached the same conclusion for both https://www.metro-markets.com and https://egypt.metro-markets.com, and notes a contact address (contact@metro-markets.com) exists for permission requests. The terms themselves do not grant permission. The project owner confirmed on 2026-12-04 that separate written permission has been received from Metro Markets. The approval's actual issue date, exact approved scope, and non-public internal reference are not yet recorded in this repository; do not infer that it authorizes activity beyond the existing bounded collection policy until those details are verified.
 - Because robots.txt is fully open, the politeness rules come from us:
   - Identify the bot: `User-Agent: EcoPlatformBot/1.0 (student project)` (code: `src/connectors/static_site.py`). The CBE browser User-Agent disguise was removed on 2026-12-03.
   - At least 2 seconds between requests (`DELAY_SECONDS = 2`).
@@ -99,7 +99,7 @@ Other candidates we did not choose: CAPMAS monthly bulletin (PDF, harder to pars
 
 Recorded explicitly, since the terms and robots.txt are silent rather than permissive:
 
-1. **Metro Markets:** written permission has been obtained. The scraper remains limited to the existing fixed basket of 15 public product pages and the safeguards above; any activity beyond the written approval's explicit scope requires separate approval.
+1. **Metro Markets:** the project owner confirmed receipt of written permission on 2026-12-04. The approval's issue date, exact scope, and internal evidence reference still need to be recorded after checking the original correspondence. Until verified, keep the scraper within the existing fixed basket of 15 public product pages and the safeguards above; do not infer approval for additional pages, higher frequency, or commercial/production use. Private correspondence itself need not be published.
 2. **CBE:** team-lead decision is manual-only by default through `OFFICIAL_FILE_PATH`. Automated access remains disabled unless `OFFICIAL_FILE_AUTO_DOWNLOAD=true` is deliberately configured after an approved access decision. Written permission has not been obtained.
 
 ## Page Structure Used by the Parser
