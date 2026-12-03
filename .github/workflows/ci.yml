@@ -23,7 +23,18 @@ jobs:
           python -m pip install -r requirements-dev.txt -r api/requirements.txt
 
       - name: Run Ruff
-        run: ruff check api src/common/raw_store.py src/connectors/official_file.py tests/test_captcha_retry.py tests/test_cleaning.py tests/test_official_cbe_cpi.py
+        run: ruff check api tests/test_demo_failover.py src/common/raw_store.py src/connectors/official_file.py tests/test_captcha_retry.py tests/test_cleaning.py tests/test_official_cbe_cpi.py
+
+      - name: Validate Compose and HAProxy configuration
+        run: |
+          cp .env.example .env
+          mkdir -p backups
+          touch backups/eco_real_backup.dump
+          docker compose config --quiet
+          docker run --rm \
+            -v "$PWD/docker/haproxy/haproxy.cfg:/usr/local/etc/haproxy/haproxy.cfg:ro" \
+            haproxy:3.0-alpine haproxy -c -f /usr/local/etc/haproxy/haproxy.cfg
+          bash -n docker/demo-postgres/init/*.sh
 
       - name: Compile project source and DAGs
         run: python -m compileall -q src dags tests
