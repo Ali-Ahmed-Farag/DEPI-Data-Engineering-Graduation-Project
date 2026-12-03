@@ -71,4 +71,4 @@ After this report was prepared on 2026-12-03, the project owner confirmed on 202
 - Merge commit: `4e5a129b1aa37ce4424e5fc790528ffd6667200d`.
 - Final PR #66 validation: CI push run **#274** and PR run **#275** succeeded; standard suite **223 passed, 9 skipped**; dedicated Airflow suite **12 passed, 2 deprecation warnings**; Ruff and compile checks passed.
 
-This records the review and merge state of PR #66. The project owner confirms the Metro permission metadata is complete and verified internally; private correspondence is not published. The Google Drive folder's access-control list is a separate check and is not established by the archive hash verification.
+This records the review and merge state of PR #66. The project owner confirms the Metro permission metadata is complete and verified internally; private correspondence is not published. The project owner also confirmed on 2026-12-04 that the shared Drive folder's General access is Restricted and only current project-team members have access. This ACL confirmation is separate from, and is not inferred from, the archive hash verification.
