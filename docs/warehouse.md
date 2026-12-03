@@ -144,6 +144,10 @@ R4 also reports a successful restore into a temporary database. The restored `st
 
 The receiver-side size and hash check is complete. The shared archive remains outside Git; only its location and verification evidence are recorded here.
 
+### Shared-folder access control — verification pending
+
+The receiver-side download and SHA-256 match prove file integrity; they do **not** prove that the Google Drive folder is restricted to the project team. The repository currently contains no verified Drive sharing-settings evidence. Before treating access restriction as confirmed, the folder owner must check that **General access = Restricted** and that only current project-team members are listed as having access. Record the verification date and verifier here; do not publish private email addresses or change the folder to “Anyone with the link.”
+
 ### Reproducibility and safe handling
 
 Create the archive from the running database and copy it out of the container:
@@ -164,7 +168,7 @@ Restore only into a **separate empty test database/container**. Do not run `dock
 - **R4:** full-source archive restored; all four source load paths and quality checks verified; simulated outage preserved the warehouse snapshot.
 - **R5 / platform handling:** the archive remains outside the repository, and restore verification was performed in an isolated disposable database/container.
 
-The technical backup, restore, and team handoff requirements for **Task 7.8 are complete**: the full-source archive is documented, available in the shared team folder, and independently verified by the presentation-side recipient using the expected size and SHA-256. The binary archive remains outside Git. **Task 7.9 was reviewed separately and is complete**; its Responsible Scraping decision and the subsequent Metro Markets written permission are documented in `docs/sources.md` and `docs/evidence/task_7_9_r2_consolidation.md`.
+The technical backup, restore, and team handoff requirements for **Task 7.8 are complete**: the full-source archive is documented, available in the shared team folder, and independently verified by the presentation-side recipient using the expected size and SHA-256. The binary archive remains outside Git. **Task 7.9's engineering review was completed separately and PR #66 was approved by R4 and merged**; the project owner has confirmed receipt of Metro Markets written permission, while its issue date, exact scope, and internal reference remain to be recorded in `docs/sources.md` and `docs/evidence/task_7_9_r2_consolidation.md`.
 
 ## Verified on real data
 
