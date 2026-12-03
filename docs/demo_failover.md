@@ -83,6 +83,44 @@ The API prefers primary again as soon as it is queryable. HAProxy returns new Gr
 - FastAPI tries the demo database after any PostgreSQL query error. HAProxy's PostgreSQL protocol health check detects an unavailable PostgreSQL server; it is not a full audit of every table or view. A schema-level problem while the primary server still accepts PostgreSQL connections may need manual Grafana datasource failover.
 - The demo archive is restored only when the `demo-pgdata` volume is empty. Replacing the file on disk does not overwrite an already initialized demo database. If the first restore fails, correct the archive and remove **only the demo volume** before retrying; never remove the primary `pgdata` volume. In PowerShell, identify the exact volume with `docker volume ls` (the name ends in `_demo-pgdata`) and remove only that volume after stopping the demo service.
 
+## Verified end-to-end failover test (2026-12-03/04)
+
+Executed on branch `feature/demo-backup-failover` @ `0574f2e` (workstation with
+an **empty primary DWH** - `fact_price = 0`, which makes the data source
+unambiguous: primary serves `[]`, demo serves 14 rows). All results below were
+captured with raw HTTP bodies and direct SQL, not inferred from HTTP 200 alone.
+
+| Phase | Actual result |
+|---|---|
+| Baseline | `/health` = `ok`, `active_database = primary`, both DBs healthy; `/prices/latest` = `[]` (primary empty - correct) |
+| **Primary failure** (`docker compose stop postgres`) | failover detected **~6.1 s** after the stop command; `/health` = `degraded / demo_fallback`; `/prices/latest` = HTTP 200 with **14 real rows** from the demo snapshot |
+| **HAProxy routing (primary down)** | read-only query through `db-router:5432` → **14 rows** (HAProxy routed the new connection to the `demo` backup server) |
+| **Primary recovery** (`docker compose start postgres`) | healthy again in ~6 s; API back to `ok / primary` after **~2.7 s**; `/prices/latest` = `[]` again |
+| **HAProxy failback** | returns to primary after convergence (`rise 2` × `inter 2s`, ~4–6 s): immediately after restart the router may still serve the demo for a few seconds, then new connections go to primary (verified 0 rows at +4s/+8s/+12s) |
+| **Total database failure** (both stopped) | `/health` and `/prices/latest` both return **HTTP 503** - the intended behavior, not 500/timeout |
+| Final recovery | all services healthy/Up again; demo `serving.v_latest_prices` still **14 rows** (snapshot intact); Airflow scheduler/web recovered after the temporary primary outage |
+
+Notes from the same test run:
+
+- **FastAPI app-level fallback and HAProxy routing are two separate
+  mechanisms** and were tested independently: FastAPI tries primary then demo
+  directly (per-read failover); HAProxy routes Grafana connections by TCP
+  health checks only. A TCP check cannot detect a schema/view problem while
+  the server still accepts connections - that gap is covered by the
+  SQL-level healthcheck on the demo container itself.
+- **This is NOT database replication.** The demo database is a frozen
+  snapshot restored once from the backup; the primary keeps accepting
+  writes. No replication was tested or exists.
+- The first-start failure mode observed during bring-up: a **missing dump
+  file** made Docker create a directory at the bind-mount path (short bind
+  syntax), the restore aborted, and the container restarted with skipped
+  initialization (unhealthy permanently). Fixed in `docker-compose.yml` with
+  the long bind syntax and `bind.create_host_path: false` (fail closed when
+  the dump is missing).
+- Logs during all phases showed error type names only (e.g.
+  `OperationalError`); no credentials or secrets were printed.
+
+
 ## Service overview
 
 | Component | Primary path | Fallback behavior |
