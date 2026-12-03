@@ -129,27 +129,20 @@ The current full-source demo fallback is the local file `backups/eco_real_backup
 - R2 independently verified the restored Metro raw data: 45 HTML pages rebuilt to 15 products / 28 prices; the loader wrote 28 rows on each of two runs, and staging checksums stayed identical across the baseline and both runs (idempotent). Product 1671 remained out of stock with no price row.
 - R1's CBE fallback is documented through `OFFICIAL_FILE_PATH`; `tests/test_official_cbe_cpi.py` covers the local-file fallback and clear failure when no local file is configured. The restored full-source archive also contains 3 `raw.files` rows, and the `official_file` restored pipeline passed validation.
 
-### Shared copy and presentation handoff
+### Shared copy and presentation handoff — verified
 
-The team has provided a shared Google Drive folder for the full-source archive:
+The team shared the full-source archive in the following folder:
 
 - **Folder:** [Team backup folder](https://drive.google.com/drive/folders/1O-u_dPB6MqnOICOzNCt_DY_t5YcwQLYS?usp=drive_link)
 - **File:** `eco_real_backup.dump`
-- **Reported size:** `1,309,340` bytes
-- **Reported SHA-256:** `0E27E508A6CBE4762E4A36601832CA076768DF9BD2904B50F40E413CBC078F98`
+- **Size:** `1,309,340` bytes
+- **SHA-256:** `0E27E508A6CBE4762E4A36601832CA076768DF9BD2904B50F40E413CBC078F98`
 
-The team reports that the file size and SHA-256 match and that the archive was restored into a temporary database. The restored `staging.indicators_clean` contained 428 `official_file` (CBE) rows and 66 `world_bank` rows (494 total), matching the live `fact_indicator` count; `official_file_monthly` had 3 successful runs.
+On 2026-12-03, R2 downloaded the shared copy and independently checked the uploaded local file in the review session. The measured size was exactly `1,309,340` bytes and the locally computed SHA-256 exactly matched the expected value above. The file was identified as a PostgreSQL custom database dump. This confirms that the presentation-side downloaded copy matches the team-reported full-source archive, rather than the older incomplete `79CC...` archive.
 
-**Independent recipient-side verification remains to be recorded:** after downloading the file from the shared folder, a presentation-team member must run:
+R4 also reports a successful restore into a temporary database. The restored `staging.indicators_clean` contained 428 `official_file` (CBE) rows and 66 `world_bank` rows (494 total, matching the live `fact_indicator` count); `official_file_monthly` had 3 successful runs.
 
-```powershell
-Get-FileHash .\eco_real_backup.dump -Algorithm SHA256
-(Get-Item .\eco_real_backup.dump).Length
-```
-
-Expected values are the SHA-256 and size above. The Google Drive folder is not directly downloadable through the GitHub/file access available in this review session, so the values above are recorded as team-reported verification, not as a hash independently recomputed in this session.
-
-Keep task **7.8 unchecked** until a presentation-team recipient confirms that the downloaded file's hash and size match the expected values. The historical `79CC...` archive is not an acceptable substitute.
+The receiver-side size and hash check is complete. The shared archive remains outside Git; only its location and verification evidence are recorded here.
 
 ### Reproducibility and safe handling
 
