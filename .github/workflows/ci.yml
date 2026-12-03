@@ -172,6 +172,9 @@ jobs:
             }
           [[ "$direct_demo_result" == "DEMO-1" ]]
 
+          echo "Checking Docker DNS addresses used by HAProxy..."
+          docker run --rm --network demo-failover-ci_default postgres:16 getent hosts demo-postgres
+          docker run --rm --network demo-failover-ci_default postgres:16 getent hosts postgres
           echo "Checking Grafana TCP database routing through HAProxy..."
           router_result="$(timeout 15s docker run --rm --network demo-failover-ci_default \
             -e PGPASSWORD="$READER_PASSWORD" -e PGCONNECT_TIMEOUT=5 postgres:16 \
