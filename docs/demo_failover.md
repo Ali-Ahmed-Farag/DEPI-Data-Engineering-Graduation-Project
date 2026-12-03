@@ -43,7 +43,7 @@ Invoke-RestMethod http://localhost:8000/health
 
 On first start, `demo-postgres` verifies the mounted dump's exact size and SHA-256 before running `pg_restore`. It restores into its own persistent `demo-pgdata` volume, not the primary `pgdata` volume. A missing or mismatched dump causes the demo database initialization to fail closed.
 
-The API health response reports `active_database = primary` during normal operation. The demo PostgreSQL service is not published to a host port.
+The API health response reports `active_database = primary` during normal operation. The demo PostgreSQL service is not published to a host port. Compose considers the demo database healthy only after the read-only `reader` account can query `serving.v_latest_prices`; a failed or incomplete restore therefore keeps the API and router from starting.
 
 ## 3. Verify automatic failover safely
 
@@ -81,7 +81,7 @@ The API prefers primary again as soon as it is queryable. HAProxy returns new Gr
 - Do not point Airflow's metadata connection or `eco_db` write connection at the demo database. The demo snapshot is for read-only presentation traffic.
 - Source/API failure does not trigger database failover: the existing primary DWH snapshot remains the preferred source of truth.
 - FastAPI tries the demo database after any PostgreSQL query error. HAProxy's PostgreSQL protocol health check detects an unavailable PostgreSQL server; it is not a full audit of every table or view. A schema-level problem while the primary server still accepts PostgreSQL connections may need manual Grafana datasource failover.
-- The demo archive is restored only when the `demo-pgdata` volume is empty. Replacing the file on disk does not overwrite an already initialized demo database; refresh it deliberately in a disposable environment before the presentation.
+- The demo archive is restored only when the `demo-pgdata` volume is empty. Replacing the file on disk does not overwrite an already initialized demo database. If the first restore fails, correct the archive and remove **only the demo volume** before retrying; never remove the primary `pgdata` volume. In PowerShell, identify the exact volume with `docker volume ls` (the name ends in `_demo-pgdata`) and remove only that volume after stopping the demo service.
 
 ## Service overview
 

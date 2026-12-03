@@ -34,7 +34,7 @@ jobs:
           docker run --rm \
             -v "$PWD/docker/haproxy/haproxy.cfg:/usr/local/etc/haproxy/haproxy.cfg:ro" \
             haproxy:3.0-alpine haproxy -c -f /usr/local/etc/haproxy/haproxy.cfg
-          bash -n docker/demo-postgres/init/*.sh
+          for script in docker/demo-postgres/init/*.sh; do bash -n "$script"; done
 
       - name: Exercise automatic failover with Docker
         run: |
@@ -78,6 +78,8 @@ jobs:
           backup_size="$(wc -c < backups/eco_real_backup.dump | tr -d '[:space:]')"
           sed -i "s/^DEMO_BACKUP_SHA256=.*/DEMO_BACKUP_SHA256=$backup_sha/" .env
           sed -i "s/^DEMO_BACKUP_SIZE=.*/DEMO_BACKUP_SIZE=$backup_size/" .env
+          export DEMO_BACKUP_SHA256="$backup_sha"
+          export DEMO_BACKUP_SIZE="$backup_size"
 
           docker compose up -d --build postgres demo-postgres db-router api
           primary_ready=false

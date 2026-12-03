@@ -80,7 +80,12 @@ services:
       - ./docker/demo-postgres/init:/docker-entrypoint-initdb.d:ro
       - ${DEMO_BACKUP_PATH:-./backups/eco_real_backup.dump}:/backups/eco_real_backup.dump:ro
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
+      test:
+        - CMD-SHELL
+        - >-
+          PGPASSWORD="${READER_PASSWORD}" psql -h 127.0.0.1 -U reader
+          -d "${POSTGRES_DB}" -v ON_ERROR_STOP=1
+          -c "SELECT 1 FROM serving.v_latest_prices LIMIT 1" >/dev/null
       interval: 5s
       timeout: 5s
       retries: 20
