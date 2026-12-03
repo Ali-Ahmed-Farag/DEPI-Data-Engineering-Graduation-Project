@@ -2,16 +2,16 @@
 
 Prepared by R2 (Ali Ahmed Farag) on 2026-12-03 for Issue #64 and PR #66.
 
-**Result: Engineering implementation PASS — ready for final R4/team review.** The team-lead operational decisions are recorded below. No written permission is claimed or implied for either source.
+**Result: Engineering implementation PASS — ready for final R4/team review.** The team-lead operational decisions below record the position as of 2026-12-03. Metro's permission status subsequently changed; see Section 6. No written permission is claimed for CBE.
 
 ## 1. Team-lead operational decisions
 
 As Team Leader, the decision is:
 
-- **Metro Markets:** retain only the existing fixed basket of 15 public product pages, once daily at 06:00 Cairo time, with the clear `EcoPlatformBot/1.0 (student project)` User-Agent and a 2-second delay. A single bounded retry is allowed only for transient/incomplete extraction failures. HTTP 403, HTTP 429, or a detected CAPTCHA/anti-bot challenge stops immediately without retry or bypass. No proxies, User-Agent rotation, CAPTCHA solving, login/cart/checkout requests, page expansion, or increased frequency. Written permission has not been obtained; this bounded academic-project decision is not a claim of authorization. Any expansion or production/commercial use requires a separate access approval.
+- **Metro Markets:** retain only the existing fixed basket of 15 public product pages, once daily at 06:00 Cairo time, with the clear `EcoPlatformBot/1.0 (student project)` User-Agent and a 2-second delay. A single bounded retry is allowed only for transient/incomplete extraction failures. HTTP 403, HTTP 429, or a detected CAPTCHA/anti-bot challenge stops immediately without retry or bypass. No proxies, User-Agent rotation, CAPTCHA solving, login/cart/checkout requests, page expansion, or increased frequency. As of 2026-12-03, written permission had not yet been obtained; the bounded academic-project decision recorded here was not itself an authorization. Metro's subsequent written approval is addressed in Section 6, and activity must stay within its explicit scope and conditions.
 - **CBE:** manual-file-only by default through `OFFICIAL_FILE_PATH`. Automated HTTP download remains disabled unless access is explicitly approved and the operator deliberately sets `OFFICIAL_FILE_AUTO_DOWNLOAD=true`. A 403 is not retried or disguised as browser traffic.
 
-An open `robots.txt` is not treated as permission. The source terms are silent on automated access; no written permission has been obtained.
+As of 2026-12-03, an open `robots.txt` was not treated as permission and the source terms were silent on automated access. Metro's subsequent written approval is recorded in Section 6; no written permission is claimed for CBE.
 
 ## 2. Team reviews consolidated
 
@@ -54,4 +54,9 @@ Latest fully tested code-and-documentation head: `2a1dd18290a3bff958c5ee30b390bb
 
 **R2 engineering work and evidence consolidation are complete.** The branch is green and PR #66 is mergeable. The only remaining project action is the final R4/team Code Review and approval on the latest PR head. Do not merge or mark Task 7.9 complete until that review is recorded.
 
-Written source permission has not been obtained and is not represented as having been obtained. The project-lead decision deliberately freezes Metro to the existing bounded 15-page academic scope and keeps CBE manual-only; no source scope is to be expanded under this decision.
+As of the original report date (2026-12-03), written source permission had not been obtained. Since then, written permission from Metro Markets has been obtained. Its scope and conditions govern continued scraping; CBE remains manual-only and no written permission for CBE is claimed.
+
+
+## 6. Subsequent Metro Markets permission update
+
+After this report was prepared on 2026-12-03, the team obtained written permission from Metro Markets. This supersedes the earlier pending-status statements for Metro only; it does not change the separate CBE decision. Continue collection only within the scope and conditions stated in the written approval. The existing 15-product basket and the operational safeguards in this report and `docs/sources.md` remain the documented implementation. Do not treat the approval as covering additional pages, higher frequency, other automated requests, or production/commercial use unless the written approval expressly permits them.
