@@ -20,7 +20,7 @@ As of 2026-12-03, an open `robots.txt` was not treated as permission and the sou
 | R1 — Ahmed El Sayed | Issue #64 review dated 2026-12-03: both Metro `robots.txt` files are open; Metro Terms & Conditions were read in full and contain no scraping/crawling/bot clause; contact address recorded. | Reviewed and reflected in `docs/sources.md`. Silence is not treated as permission. |
 | R2 — Ali Ahmed Farag | Verified robots results, User-Agent, 2-second delay, 15-page basket, schedule, 403/429/CAPTCHA handling, retry behavior, source DAG isolation, Docker port binding and evidence publication. | Consolidated here and in `docs/sources.md`. |
 | R3 — Amr Nabil | Issue #64 review: full raw HTML and DB dumps are not tracked in the repository; published HTML files are trimmed excerpts; database dumps remain excluded from Git. | Confirmed. The unused `metro_category_excerpt.html` was removed in PR #66. |
-| R4 — Kareem Shehata | Issue #64 review: observed historical 120 raw rows across 15 URLs vs 7 joined successful runs, and two manual triggers about 37 seconds apart; found missing concurrency control and block retry behavior in the older code. | Current code has `max_active_runs=1`, a 15-minute Metro extraction timeout, 403/429/CAPTCHA fail-fast behavior, and complete-snapshot validation. The old raw-row mismatch remains a historical observation from pre-hardening data; it does not establish a defect in the current implementation. R4 must review the latest PR head. |
+| R4 — Kareem Shehata | Issue #64 historical review plus active `APPROVED` review on PR #66 final head `1a7661be086f823c639a313eaa732b076177d252` (2026-12-03 19:48:32 UTC). | R4 approval is recorded and PR #66 was merged at 2026-12-03 19:49:30 UTC (merge commit `4e5a129b1aa37ce4424e5fc790528ffd6667200d`). The old raw-row mismatch remains a documented pre-hardening observation. |
 | R5 — Ahmed Hussam | Issue #64 review: no proxy/UA rotation or block-bypass configuration; found the previous 403/429 retry and missing concurrency protection. | Both findings are addressed in PR #66; CBE browser-UA disguise was removed and automated download is disabled by default. |
 
 ## 3. Engineering controls now implemented
@@ -52,11 +52,23 @@ Latest fully tested code-and-documentation head: `2a1dd18290a3bff958c5ee30b390bb
 
 ## 5. Final status
 
-**R2 engineering work and evidence consolidation are complete.** The branch is green and PR #66 is mergeable. The only remaining project action is the final R4/team Code Review and approval on the latest PR head. Do not merge or mark Task 7.9 complete until that review is recorded.
+**R2 engineering work and evidence consolidation are complete.** R4's active approval and the merge of PR #66 are now confirmed (details in Section 7). The engineering review gate for the scraping hardening has therefore been completed. PR #67 still has separate close-out comments to address before merge.
 
-As of the original report date (2026-12-03), written source permission had not been obtained. Since then, written permission from Metro Markets has been obtained. Its scope and conditions govern continued scraping; CBE remains manual-only and no written permission for CBE is claimed.
+As of the original report date (2026-12-03), written source permission had not been obtained. On 2026-12-04, the project owner confirmed that written permission from Metro Markets has been received. The actual issue date, exact approved scope, and non-public internal reference are not yet captured in the repository and remain a close-out documentation item. CBE remains manual-only and no written permission for CBE is claimed.
 
 
 ## 6. Subsequent Metro Markets permission update
 
-After this report was prepared on 2026-12-03, the team obtained written permission from Metro Markets. This supersedes the earlier pending-status statements for Metro only; it does not change the separate CBE decision. Continue collection only within the scope and conditions stated in the written approval. The existing 15-product basket and the operational safeguards in this report and `docs/sources.md` remain the documented implementation. Do not treat the approval as covering additional pages, higher frequency, other automated requests, or production/commercial use unless the written approval expressly permits them.
+After this report was prepared on 2026-12-03, the project owner confirmed on 2026-12-04 that written permission from Metro Markets has been received. This supersedes the earlier pending-status statements for Metro only; it does not change the separate CBE decision. The actual permission issue date, exact approved scope, and non-public internal reference have not yet been recorded in the project evidence. The existing 15-product basket and operational safeguards remain in force while the written approval is checked. Do not treat the approval as covering additional pages, higher frequency, other automated requests, or production/commercial use unless its documented scope expressly permits them. Private correspondence need not be published; a date, concise scope summary, and internal reference are sufficient.
+
+
+## 7. R4 approval and PR #66 merge evidence
+
+- Reviewer: **Kareem-Shehata (R4)**.
+- Review state: **APPROVED** on the exact final PR #66 head `1a7661be086f823c639a313eaa732b076177d252`.
+- Review submitted: **2026-12-03 19:48:32 UTC**.
+- PR #66 merge time: **2026-12-03 19:49:30 UTC**.
+- Merge commit: `4e5a129b1aa37ce4424e5fc790528ffd6667200d`.
+- Final PR #66 validation: CI push run **#274** and PR run **#275** succeeded; standard suite **223 passed, 9 skipped**; dedicated Airflow suite **12 passed, 2 deprecation warnings**; Ruff and compile checks passed.
+
+This records the review and merge state of PR #66. It does not by itself verify the Metro permission metadata or the Google Drive folder's access-control list.
