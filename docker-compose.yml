@@ -78,7 +78,15 @@ services:
     volumes:
       - demo-pgdata:/var/lib/postgresql/data
       - ./docker/demo-postgres/init:/docker-entrypoint-initdb.d:ro
-      - ${DEMO_BACKUP_PATH:-./backups/eco_real_backup.dump}:/backups/eco_real_backup.dump:ro
+      # Fail closed when the backup file is missing: create_host_path=false
+      # stops Compose from silently creating a DIRECTORY at the backup path
+      # (the short syntax did exactly that, breaking the first-boot restore).
+      - type: bind
+        source: ${DEMO_BACKUP_PATH:-./backups/eco_real_backup.dump}
+        target: /backups/eco_real_backup.dump
+        read_only: true
+        bind:
+          create_host_path: false
     healthcheck:
       test:
         - CMD-SHELL
