@@ -81,7 +81,30 @@ jobs:
           export DEMO_BACKUP_SHA256="$backup_sha"
           export DEMO_BACKUP_SIZE="$backup_size"
 
-          docker compose up -d --build postgres demo-postgres db-router api
+          docker compose up -d postgres demo-postgres
+          demo_ready=false
+          for attempt in $(seq 1 60); do
+            demo_status="$(docker inspect --format '{{.State.Health.Status}}' eco_demo_postgres 2>/dev/null || true)"
+            if [[ "$demo_status" == "healthy" ]]; then
+              demo_ready=true
+              break
+            fi
+            if [[ "$demo_status" == "unhealthy" ]]; then
+              docker compose ps
+              docker compose logs --no-color demo-postgres
+              echo "Demo database did not pass its reader/view health check." >&2
+              exit 1
+            fi
+            sleep 2
+          done
+          if [[ "$demo_ready" != true ]]; then
+            docker compose ps
+            docker compose logs --no-color demo-postgres
+            echo "Timed out waiting for demo database initialization." >&2
+            exit 1
+          fi
+
+          docker compose up -d --build db-router api
           primary_ready=false
           for attempt in $(seq 1 60); do
             health="$(curl -fsS http://localhost:8000/health || true)"
@@ -92,7 +115,8 @@ jobs:
             sleep 2
           done
           if [[ "$primary_ready" != true ]]; then
-            docker compose logs
+            docker compose ps
+            docker compose logs --no-color api postgres demo-postgres db-router
             echo "API did not become ready on the primary database." >&2
             exit 1
           fi
