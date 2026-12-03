@@ -115,23 +115,33 @@ File `65` was written by R1 (tasks 6.4 and 6.5) and reviewed and merged by R3.
 
 ### Current validated full-source backup
 
-The current full-source demo fallback is the local file `backups/eco_real_backup.dump` (PostgreSQL custom format, `pg_dump -Fc`). The binary dump is intentionally **not committed to Git** under the `/backups/*.dump` ignore rule (task 8.12); keep a verified copy with the team before the demo.
+The current full-source demo fallback is the local file `backups/eco_real_backup.dump` in PostgreSQL custom format (`pg_dump -Fc`). The binary archive is intentionally **not committed to Git** under the `/backups/*.dump` ignore rule (task 8.12).
 
 - Latest full backup verified by R4 on 2026-12-03: SHA-256 `0E27E508A6CBE4762E4A36601832CA076768DF9BD2904B50F40E413CBC078F98`, size `1,309,340` bytes.
 - Contents: `raw.api_responses` 15 rows, `raw.html_pages` 105 rows, `raw.files` 3 rows, `dwh.fact_price` 42 rows, `dwh.fact_gold_fx` 42 rows, and `dwh.fact_indicator` 494 rows. This snapshot includes all four sources, including the CBE official-file source.
-- An earlier 2026-12-01 snapshot (SHA-256 `79CCB8132D4EFDAD8BC1B0A721DAC813B76DEF3B601D0162C547225D1E0F0454`, 606,150 bytes) was used for the initial R3/R2 restore checks. It had `raw.files` = 0 and did **not** contain the CBE file; it is historical evidence, not the current full-source demo copy.
+- The earlier 2026-12-01 archive (SHA-256 `79CCB8132D4EFDAD8BC1B0A721DAC813B76DEF3B601D0162C547225D1E0F0454`, 606,150 bytes) is historical evidence only. It has `raw.files` = 0 and does **not** contain the CBE source; do not use it as the current full-source demo archive.
 
 ### Restore and end-to-end validation
 
-- On 2026-12-03, R4 restored the current full-source dump into a separate, disposable `postgres:16` container named `eco_pg_restore_test`. `pg_restore --exit-on-error` exited `0`; the production database and its volumes were not touched.
-- The restored row counts matched the backup. The downstream pipeline/load path was run for `fx_gold`, `static_site`, `world_bank`, and `official_file`: all four runs succeeded, with `26/26` quality checks passed (16 critical pre-load checks and 10 post-load warning checks).
-- Warehouse fact counts remained `fact_price=42`, `fact_gold_fx=42`, and `fact_indicator=494` after the simulated source outage. The simulated run was logged as `failed` in `ops.pipeline_runs` and did not alter the restored warehouse data.
-- R2 independently verified the restored Metro raw data: 45 HTML pages rebuilt to 15 products / 28 prices; the loader wrote 28 rows on each of two runs, and staging checksums stayed identical across the baseline and both runs (idempotent). Product 1671 was correctly retained as out of stock with no price row.
-- R1's CBE fallback is documented through `OFFICIAL_FILE_PATH`; `tests/test_official_cbe_cpi.py` verifies that a blocked HTTP fetch falls back to a local workbook and fails clearly when no local fallback is configured. The restored full-source snapshot also contains 3 `raw.files` rows, and the `official_file` restored pipeline passed validation.
+- On 2026-12-03, R4 restored the current full-source archive into a separate, disposable `postgres:16` container named `eco_pg_restore_test`. `pg_restore --exit-on-error` exited `0`; the active project database and its volumes were not touched.
+- Restored row counts matched the archive. The downstream pipeline/load path was run for `fx_gold`, `static_site`, `world_bank`, and `official_file`: all four runs succeeded, with `26/26` quality checks passed (16 critical pre-load checks and 10 post-load warning checks).
+- Warehouse fact counts remained `fact_price=42`, `fact_gold_fx=42`, and `fact_indicator=494` after a simulated source outage. The simulated run was logged as `failed` in `ops.pipeline_runs` and did not alter the restored warehouse data.
+- R2 independently verified the restored Metro raw data: 45 HTML pages rebuilt to 15 products / 28 prices; the loader wrote 28 rows on each of two runs, and staging checksums stayed identical across the baseline and both runs (idempotent). Product 1671 remained out of stock with no price row.
+- R1's CBE fallback is documented through `OFFICIAL_FILE_PATH`; `tests/test_official_cbe_cpi.py` covers the local-file fallback and clear failure when no local file is configured. The restored full-source archive also contains 3 `raw.files` rows, and the `official_file` restored pipeline passed validation.
 
-### Reproducibility and handling
+### Custody and presentation handoff — pending
 
-Create the backup from the running database and copy the file out of the container:
+The evidence records that R4 performed the restore verification. It does **not** establish who currently holds the full-source binary archive or where the presentation team can retrieve a verified copy. Restore verification alone is not proof of current custody or team access.
+
+- **Current archive custodian:** not yet confirmed.
+- **Team-accessible shared copy/location:** not yet recorded.
+- **Presentation-team receipt and independent SHA-256 check:** pending.
+
+Keep task **7.8 unchecked** until a named custodian is recorded, a verified copy is placed in a team-accessible location, and a presentation-team recipient confirms that the downloaded file has SHA-256 `0E27E508A6CBE4762E4A36601832CA076768DF9BD2904B50F40E413CBC078F98`. The historical `79CC...` archive is not an acceptable substitute.
+
+### Reproducibility and safe handling
+
+Create the archive from the running database and copy it out of the container:
 
 ```bash
 mkdir -p backups
@@ -139,17 +149,17 @@ docker compose exec -T postgres pg_dump -U eco_admin -d eco -Fc -f /tmp/eco_real
 docker cp "$(docker compose ps -q postgres):/tmp/eco_real_backup.dump" backups/eco_real_backup.dump
 ```
 
-Restore only into a **separate empty test database/container**. Do not run `docker compose down -v` on the project stack as a restore shortcut: it deletes the active PostgreSQL, Grafana, and Airflow volumes. The verified isolated-restore procedure uses a disposable `postgres:16` container; remove that test container after validation. Never replace or wipe the live project database to rehearse the demo.
+Restore only into a **separate empty test database/container**. Do not run `docker compose down -v` on the active project stack as a restore shortcut: it deletes the active PostgreSQL, Grafana, and Airflow volumes. The verified procedure uses a disposable `postgres:16` container; remove that test container after validation. Never replace or wipe the live project database to rehearse the demo.
 
-### Team completion record
+### Team progress record
 
 - **R1:** CBE manual-file fallback via `OFFICIAL_FILE_PATH` documented and covered by the local-fallback test.
 - **R2:** restored raw-to-staging rebuild and idempotent loader verified.
 - **R3:** backup/restore procedure documented; dump files excluded from Git and destructive restore behavior explicitly guarded.
-- **R4:** full backup restored; all four source load paths and quality checks verified; simulated outage preserved the warehouse snapshot.
-- **R5 / platform handling:** the full dump remains outside the repository, and restore verification was performed in an isolated disposable database/container, not against production volumes.
+- **R4:** full-source archive restored; all four source load paths and quality checks verified; simulated outage preserved the warehouse snapshot.
+- **R5 / platform handling:** the archive remains outside the repository, and restore verification was performed in an isolated disposable database/container.
 
-The evidence above satisfies the team-level demo fallback requirement for task 7.8. The master checklist marks 7.8 complete; task 7.9 remains a separate review item.
+The technical backup and restore evidence is complete. The **team handoff requirement is still open** until archive custody, shared availability, and receiver-side hash verification are recorded. Task 7.9 remains a separate review item.
 
 ## Verified on real data
 
