@@ -54,12 +54,12 @@ Latest fully tested code-and-documentation head: `2a1dd18290a3bff958c5ee30b390bb
 
 **R2 engineering work and evidence consolidation are complete.** R4's active approval and the merge of PR #66 are now confirmed (details in Section 7). The engineering review gate for the scraping hardening has therefore been completed. PR #67 still has separate close-out comments to address before merge.
 
-As of the original report date (2026-12-03), written source permission had not been obtained. On 2026-12-04, the project owner confirmed that written permission from Metro Markets has been received. The actual issue date, exact approved scope, and non-public internal reference are not yet captured in the repository and remain a close-out documentation item. CBE remains manual-only and no written permission for CBE is claimed.
+As of the original report date (2026-12-03), written source permission had not been obtained. The project owner now confirms that Metro Markets' written approval has been received and that its issue date, exact approved scope, and internal correspondence reference are complete and verified by the team. The private correspondence is retained internally and is not reproduced in this repository. CBE remains manual-only and no written permission for CBE is claimed.
 
 
 ## 6. Subsequent Metro Markets permission update
 
-After this report was prepared on 2026-12-03, the project owner confirmed on 2026-12-04 that written permission from Metro Markets has been received. This supersedes the earlier pending-status statements for Metro only; it does not change the separate CBE decision. The actual permission issue date, exact approved scope, and non-public internal reference have not yet been recorded in the project evidence. The existing 15-product basket and operational safeguards remain in force while the written approval is checked. Do not treat the approval as covering additional pages, higher frequency, other automated requests, or production/commercial use unless its documented scope expressly permits them. Private correspondence need not be published; a date, concise scope summary, and internal reference are sufficient.
+After this report was prepared on 2026-12-03, the project owner confirmed on 2026-12-04 that written permission from Metro Markets has been received. This supersedes the earlier pending-status statements for Metro only; it does not change the separate CBE decision. The approval date, exact scope, and internal correspondence reference are confirmed complete and verified by the team and are retained internally. Private correspondence is not reproduced in this repository. The existing 15-product basket and operational safeguards remain in force, and all collection must stay within the approved scope. Do not infer authorization for additional pages, higher frequency, other automated requests, or production/commercial use unless those are expressly covered.
 
 
 ## 7. R4 approval and PR #66 merge evidence
@@ -71,4 +71,4 @@ After this report was prepared on 2026-12-03, the project owner confirmed on 202
 - Merge commit: `4e5a129b1aa37ce4424e5fc790528ffd6667200d`.
 - Final PR #66 validation: CI push run **#274** and PR run **#275** succeeded; standard suite **223 passed, 9 skipped**; dedicated Airflow suite **12 passed, 2 deprecation warnings**; Ruff and compile checks passed.
 
-This records the review and merge state of PR #66. It does not by itself verify the Metro permission metadata or the Google Drive folder's access-control list.
+This records the review and merge state of PR #66. The project owner confirms the Metro permission metadata is complete and verified internally; private correspondence is not published. The Google Drive folder's access-control list is a separate check and is not established by the archive hash verification.
