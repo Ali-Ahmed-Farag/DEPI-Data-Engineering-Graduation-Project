@@ -164,7 +164,7 @@ Restore only into a **separate empty test database/container**. Do not run `dock
 - **R4:** full-source archive restored; all four source load paths and quality checks verified; simulated outage preserved the warehouse snapshot.
 - **R5 / platform handling:** the archive remains outside the repository, and restore verification was performed in an isolated disposable database/container.
 
-The technical backup, restore, and team handoff requirements for **Task 7.8 are complete**: the full-source archive is documented, available in the shared team folder, and independently verified by the presentation-side recipient using the expected size and SHA-256. The binary archive remains outside Git. **Task 7.9 remains open** and is a separate review item.
+The technical backup, restore, and team handoff requirements for **Task 7.8 are complete**: the full-source archive is documented, available in the shared team folder, and independently verified by the presentation-side recipient using the expected size and SHA-256. The binary archive remains outside Git. **Task 7.9 was reviewed separately and is complete**; its Responsible Scraping decision and the subsequent Metro Markets written permission are documented in `docs/sources.md` and `docs/evidence/task_7_9_r2_consolidation.md`.
 
 ## Verified on real data
 
