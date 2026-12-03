@@ -5,7 +5,7 @@ This runbook prepares a read-only demo copy from the validated full-source backu
 ## What happens automatically
 
 - **External source failure (Metro, FX/Gold API, World Bank, or CBE):** no database restore is needed. A failed extraction does not replace the last successful warehouse snapshot; the API and Grafana continue to read the persisted rows from the primary database.
-- **Primary PostgreSQL failure:** FastAPI tries the primary database first and falls back to the pre-restored `demo-postgres` database when a read query fails. Grafana connects through HAProxy; HAProxy performs TCP health checks, prefers the primary server, and marks the demo server as its backup. The demo PostgreSQL container has a stronger SQL healthcheck that validates the reader role and required serving view before the router starts.
+- **Primary PostgreSQL failure:** FastAPI tries the primary database first and falls back to the pre-restored `demo-postgres` database when a read query fails. Grafana connects through HAProxy; HAProxy uses runtime Docker DNS service discovery and TCP health checks, prefers the primary server, and marks the demo server as its backup. The demo PostgreSQL container has a stronger SQL healthcheck that validates the reader role and required serving view before the router starts.
 - **Both databases unavailable:** the API returns HTTP 503. The system must not claim the demo is healthy when no database can serve requests.
 
 The demo database is a **frozen snapshot**. Airflow remains connected directly to the primary PostgreSQL instance and never writes into the demo fallback database.
