@@ -36,6 +36,94 @@ jobs:
             haproxy:3.0-alpine haproxy -c -f /usr/local/etc/haproxy/haproxy.cfg
           bash -n docker/demo-postgres/init/*.sh
 
+      - name: Exercise automatic failover with Docker
+        run: |
+          set -Eeuo pipefail
+          export COMPOSE_PROJECT_NAME=demo-failover-ci
+          set -a
+          source .env
+          set +a
+          docker run -d --name failover-backup-seed \
+            -e POSTGRES_USER="$POSTGRES_USER" \
+            -e POSTGRES_PASSWORD="$POSTGRES_PASSWORD" \
+            -e POSTGRES_DB="$POSTGRES_DB" \
+            postgres:16
+          cleanup() {
+            docker compose down -v --remove-orphans || true
+            docker rm -f failover-backup-seed >/dev/null 2>&1 || true
+          }
+          trap cleanup EXIT
+
+          for attempt in $(seq 1 60); do
+            if docker exec failover-backup-seed pg_isready -U "$POSTGRES_USER" -d "$POSTGRES_DB"; then
+              break
+            fi
+            sleep 2
+          done
+          docker exec -i failover-backup-seed psql -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d "$POSTGRES_DB" <<'SQL'
+          CREATE SCHEMA serving;
+          CREATE VIEW serving.v_latest_prices AS
+            SELECT 'DEMO-1'::text AS product_id, 'static_site'::text AS source, 123.45::numeric AS price;
+          CREATE VIEW serving.v_product_history AS
+            SELECT 'DEMO-1'::text AS product_id, CURRENT_DATE AS price_date,
+                   'static_site'::text AS source, 123.45::numeric AS price;
+          CREATE VIEW serving.v_basket_index AS
+            SELECT CURRENT_DATE AS index_date, 100.00::numeric AS index_value;
+          CREATE VIEW serving.v_pipeline_status AS
+            SELECT 'demo'::text AS source, 'success'::text AS status;
+          SQL
+
+          docker exec failover-backup-seed pg_dump -U "$POSTGRES_USER" -d "$POSTGRES_DB" -Fc > backups/eco_real_backup.dump
+          backup_sha="$(sha256sum backups/eco_real_backup.dump | awk '{print toupper($1)}')"
+          backup_size="$(wc -c < backups/eco_real_backup.dump | tr -d '[:space:]')"
+          sed -i "s/^DEMO_BACKUP_SHA256=.*/DEMO_BACKUP_SHA256=$backup_sha/" .env
+          sed -i "s/^DEMO_BACKUP_SIZE=.*/DEMO_BACKUP_SIZE=$backup_size/" .env
+
+          docker compose up -d --build postgres demo-postgres db-router api
+          primary_ready=false
+          for attempt in $(seq 1 60); do
+            health="$(curl -fsS http://localhost:8000/health || true)"
+            if [[ "$health" == *'"active_database":"primary"'* ]]; then
+              primary_ready=true
+              break
+            fi
+            sleep 2
+          done
+          if [[ "$primary_ready" != true ]]; then
+            docker compose logs
+            echo "API did not become ready on the primary database." >&2
+            exit 1
+          fi
+
+          docker compose stop postgres
+          sleep 6
+          fallback_health="$(curl -fsS http://localhost:8000/health)"
+          [[ "$fallback_health" == *'"active_database":"demo_fallback"'* ]]
+          fallback_payload="$(curl -fsS http://localhost:8000/prices/latest)"
+          [[ "$fallback_payload" == *'DEMO-1'* ]]
+
+          router_result="$(docker run --rm --network demo-failover-ci_default \
+            -e PGPASSWORD="$READER_PASSWORD" postgres:16 \
+            psql -h db-router -U reader -d "$POSTGRES_DB" -Atc \
+            "SELECT product_id FROM serving.v_latest_prices")"
+          [[ "$router_result" == "DEMO-1" ]]
+
+          docker compose start postgres
+          primary_restored=false
+          for attempt in $(seq 1 60); do
+            health="$(curl -fsS http://localhost:8000/health || true)"
+            if [[ "$health" == *'"active_database":"primary"'* ]]; then
+              primary_restored=true
+              break
+            fi
+            sleep 2
+          done
+          if [[ "$primary_restored" != true ]]; then
+            docker compose logs
+            echo "API did not return to the primary database." >&2
+            exit 1
+          fi
+
       - name: Compile project source and DAGs
         run: python -m compileall -q src dags tests
 
