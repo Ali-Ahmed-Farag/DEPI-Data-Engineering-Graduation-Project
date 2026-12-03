@@ -214,7 +214,8 @@ jobs:
           primary_ip="$(docker inspect --format '{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}' eco_postgres)"
           router_primary=false
           for attempt in $(seq 1 15); do
-            router_ip="$(timeout 10s docker run --rm --network demo-failover-ci_default postgres:16 \
+            router_ip="$(timeout 10s docker run --rm --network demo-failover-ci_default \
+              -e PGPASSWORD="$READER_PASSWORD" -e PGCONNECT_TIMEOUT=5 postgres:16 \
               psql -h db-router -U reader -d "$POSTGRES_DB" -Atc \
               "SELECT inet_server_addr()::text" 2>/dev/null || true)"
             if [[ "$router_ip" == "$primary_ip" ]]; then
