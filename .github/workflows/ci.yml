@@ -29,8 +29,6 @@ jobs:
       - name: Validate Compose and HAProxy configuration
         run: |
           cp .env.example .env
-          mkdir -p backups
-          touch backups/eco_real_backup.dump
           docker compose config --quiet
           docker run --rm \
             -v "$PWD/docker/haproxy/haproxy.cfg:/usr/local/etc/haproxy/haproxy.cfg:ro" \
@@ -51,9 +49,11 @@ jobs:
             -e POSTGRES_PASSWORD="$POSTGRES_PASSWORD" \
             -e POSTGRES_DB="$POSTGRES_DB" \
             postgres:16
+          demo_dump="$RUNNER_TEMP/eco_demo_failover_ci.dump"
           cleanup() {
-            timeout 30s docker compose down -v --remove-orphans || true
+            timeout 30s docker compose --profile demo-failover down -v --remove-orphans || true
             docker rm -f failover-backup-seed >/dev/null 2>&1 || true
+            rm -f "$demo_dump" || true
           }
           trap cleanup EXIT
 
@@ -86,11 +86,10 @@ jobs:
             SELECT 'demo'::text AS source, 'success'::text AS status;
           SQL
 
-          timeout 20s docker exec failover-backup-seed pg_dump -U "$POSTGRES_USER" -d "$POSTGRES_DB" -Fc > backups/eco_real_backup.dump
-          backup_sha="$(sha256sum backups/eco_real_backup.dump | awk '{print toupper($1)}')"
-          backup_size="$(wc -c < backups/eco_real_backup.dump | tr -d '[:space:]')"
-          sed -i "s/^DEMO_BACKUP_SHA256=.*/DEMO_BACKUP_SHA256=$backup_sha/" .env
-          sed -i "s/^DEMO_BACKUP_SIZE=.*/DEMO_BACKUP_SIZE=$backup_size/" .env
+          timeout 20s docker exec failover-backup-seed pg_dump -U "$POSTGRES_USER" -d "$POSTGRES_DB" -Fc > "$demo_dump"
+          backup_sha="$(sha256sum "$demo_dump" | awk '{print toupper($1)}')"
+          backup_size="$(wc -c < "$demo_dump" | tr -d '[:space:]')"
+          export DEMO_BACKUP_PATH="$demo_dump"
           export DEMO_BACKUP_SHA256="$backup_sha"
           export DEMO_BACKUP_SIZE="$backup_size"
           export DEMO_DB_HOST=demo-postgres
@@ -141,7 +140,7 @@ jobs:
 
           echo "Checking X-Data-Source header on primary response..."
           primary_headers="$(timeout 5s curl -fsS -D - -o /dev/null http://localhost:8000/prices/latest || true)"
-          [[ "$primary_headers" == *"X-Data-Source: primary"* ]] || {
+          [[ "${primary_headers,,}" == *"x-data-source: primary"* ]] || {
             echo "Expected X-Data-Source: primary header on primary response." >&2
             echo "$primary_headers" | head -20
             docker compose ps
@@ -174,7 +173,7 @@ jobs:
 
           echo "Checking X-Data-Source header on fallback response..."
           fallback_headers="$(timeout 5s curl -fsS -D - -o /dev/null http://localhost:8000/prices/latest || true)"
-          [[ "$fallback_headers" == *"X-Data-Source: demo_fallback"* ]] || {
+          [[ "${fallback_headers,,}" == *"x-data-source: demo_fallback"* ]] || {
             echo "Expected X-Data-Source: demo_fallback header on fallback response." >&2
             echo "$fallback_headers" | head -20
             docker compose ps
@@ -282,15 +281,24 @@ jobs:
           fi
           echo "Recovery verified: API reports primary active again."
 
-      - name: Fresh checkout without private backup
-        timeout-minutes: 10
-        run: |
-          set -Eeuo pipefail
-          export COMPOSE_PROJECT_NAME=fresh-checkout-ci
-          set -a
-          source .env
-          set +a
+      - name: Compile project source and DAGs
+        run: python -m compileall -q src dags tests
 
+      - name: Run tests
+        run: pytest
+
+  fresh-checkout:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      COMPOSE_PROJECT_NAME: fresh-checkout-ci
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Validate default configuration without private backup
+        run: |
           echo "Verifying no private backup file exists..."
           if [[ -f backups/eco_real_backup.dump ]]; then
             echo "FAIL: private backup file should not exist in a fresh checkout." >&2
@@ -299,8 +307,17 @@ jobs:
           echo "Confirmed: no private backup file."
 
           echo "Validating compose config without the private dump..."
+          cp .env.example .env
           docker compose config --quiet
           echo "Compose config validated without the private backup."
+
+      - name: Start and verify the normal stack
+        timeout-minutes: 8
+        run: |
+          set -Eeuo pipefail
+          set -a
+          source .env
+          set +a
 
           echo "Starting the normal stack (postgres, api, db-router, grafana)..."
           timeout 180s docker compose up -d --build postgres api db-router grafana
@@ -308,7 +325,11 @@ jobs:
           echo "Waiting for PostgreSQL to become healthy..."
           pg_ready=false
           for attempt in $(seq 1 45); do
-            pg_status="$(timeout 5s docker inspect --format '{{.State.Health.Status}}' fresh-checkout-ci-postgres-1 2>/dev/null || true)"
+            pg_container_id="$(docker compose ps -q postgres)"
+            pg_status=""
+            if [[ -n "$pg_container_id" ]]; then
+              pg_status="$(docker inspect --format '{{.State.Health.Status}}' "$pg_container_id" 2>/dev/null || true)"
+            fi
             if [[ "$pg_status" == "healthy" ]]; then
               pg_ready=true
               break
@@ -325,7 +346,11 @@ jobs:
           echo "Waiting for FastAPI to become healthy..."
           api_ready=false
           for attempt in $(seq 1 45); do
-            api_status="$(timeout 5s docker inspect --format '{{.State.Health.Status}}' fresh-checkout-ci-api-1 2>/dev/null || true)"
+            api_container_id="$(docker compose ps -q api)"
+            api_status=""
+            if [[ -n "$api_container_id" ]]; then
+              api_status="$(docker inspect --format '{{.State.Health.Status}}' "$api_container_id" 2>/dev/null || true)"
+            fi
             if [[ "$api_status" == "healthy" ]]; then
               api_ready=true
               break
@@ -356,10 +381,10 @@ jobs:
             exit 1
           }
 
-          echo "Verifying X-Data-Source: primary header..."
+          echo "Verifying x-data-source: primary header..."
           source_header="$(timeout 10s curl -fsS -D - -o /dev/null http://localhost:8000/prices/latest || true)"
-          [[ "$source_header" == *"X-Data-Source: primary"* ]] || {
-            echo "Expected X-Data-Source: primary header." >&2
+          [[ "${source_header,,}" == *"x-data-source: primary"* ]] || {
+            echo "Expected x-data-source: primary header." >&2
             echo "$source_header" | head -20
             exit 1
           }
@@ -392,7 +417,7 @@ jobs:
           }
 
           echo "Verifying demo-postgres was NOT started..."
-          demo_running="$(docker compose ps -q demo-postgres 2>/dev/null || true)"
+          demo_running="$(docker ps -q --filter "label=com.docker.compose.project=fresh-checkout-ci" --filter "label=com.docker.compose.service=demo-postgres")"
           [[ -z "$demo_running" ]] || {
             echo "FAIL: demo-postgres should not be running in default mode." >&2
             docker compose ps
@@ -401,17 +426,10 @@ jobs:
 
           echo "Fresh checkout verified: normal stack works without the private backup."
 
-      - name: Cleanup fresh checkout CI containers
+      - name: Cleanup fresh checkout Compose project
         if: always()
         run: |
-          export COMPOSE_PROJECT_NAME=fresh-checkout-ci
-          docker compose down --remove-orphans || true
-
-      - name: Compile project source and DAGs
-        run: python -m compileall -q src dags tests
-
-      - name: Run tests
-        run: pytest
+          docker compose down -v --remove-orphans || true
 
   airflow-tests:
     runs-on: ubuntu-latest
