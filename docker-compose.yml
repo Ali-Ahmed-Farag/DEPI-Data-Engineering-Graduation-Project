@@ -66,6 +66,11 @@ services:
     image: postgres:16
     container_name: eco_demo_postgres
     restart: unless-stopped
+    # Demo Failover is opt-in (task reviewer feedback): the normal stack must
+    # start without the private team backup. Enable explicitly with:
+    #   docker compose --profile demo-failover up -d
+    profiles:
+      - demo-failover
     environment:
       POSTGRES_USER: ${POSTGRES_USER}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
@@ -105,9 +110,10 @@ services:
     restart: unless-stopped
     volumes:
       - ./docker/haproxy/haproxy.cfg:/usr/local/etc/haproxy/haproxy.cfg:ro
-    depends_on:
-      demo-postgres:
-        condition: service_healthy
+    # No depends_on demo-postgres: HAProxy resolves backends at runtime via
+    # Docker DNS (server-template + resolvers), so the optional demo backend
+    # may be absent without preventing the router (and Grafana) from serving
+    # the primary database.
     healthcheck:
       test: ["CMD-SHELL", "nc -z 127.0.0.1 5432"]
       interval: 5s
@@ -174,14 +180,17 @@ services:
       DB_NAME: ${POSTGRES_DB:-eco}
       DB_USER: reader
       DB_PASSWORD: ${READER_PASSWORD}
-      DEMO_DB_HOST: demo-postgres
-      DEMO_DB_PORT: 5432
+      # Demo failover is opt-in: DEMO_DB_HOST must be set (and the
+      # demo-failover profile enabled) for the API to add the demo fallback
+      # target. Unset/empty means the API talks to the primary only.
+      DEMO_DB_HOST: ${DEMO_DB_HOST:-}
+      DEMO_DB_PORT: ${DEMO_DB_PORT:-5432}
       DEMO_DB_NAME: ${POSTGRES_DB:-eco}
       DEMO_DB_USER: reader
       DEMO_DB_PASSWORD: ${READER_PASSWORD}
       DB_CONNECT_TIMEOUT_SECONDS: 3
     depends_on:
-      demo-postgres:
+      postgres:
         condition: service_healthy
     healthcheck:
       test:
