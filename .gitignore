@@ -28,6 +28,8 @@ data/raw_files/*
 .idea/
 .DS_Store
 /backups/*.dump
+# local Grafana/DB backups and inspection artifacts: never committed
+backups/
 
 # Phase 6 local delivery evidence (screenshots/video) — never committed
 artifacts/phase6/

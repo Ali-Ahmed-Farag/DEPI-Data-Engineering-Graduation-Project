@@ -222,7 +222,7 @@
         {
           "refId": "A",
           "format": "time_series",
-          "rawSql": "SELECT index_date::timestamp AS time, index_value AS \"Basket index\" FROM serving.v_basket_index WHERE $__timeFilter(index_date::timestamp) AND index_date BETWEEN DATE '2026-10-22' AND DATE '2026-11-20' ORDER BY index_date;",
+          "rawSql": "SELECT index_date::timestamp AS time, index_value AS \"Basket index\" FROM serving.v_basket_index WHERE $__timeFilter(index_date::timestamp) ORDER BY index_date;",
           "editorMode": "code",
           "rawQuery": true
         }
